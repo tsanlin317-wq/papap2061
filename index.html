@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pink Boutique - Premium Final</title>
+    <style>
+        :root { --pink-bg: #fff0f6; --pink-main: #ff85c0; --pink-dark: #eb2f96; --border-color: #ffd6e7; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--pink-bg); padding: 10px; margin: 0; color: #444; }
+        .greeting { background: linear-gradient(135deg, #ff85c0, #eb2f96); color: white; padding: 15px; border-radius: 15px; text-align: center; margin-bottom: 15px; font-weight: bold; box-shadow: 0 4px 10px rgba(235,47,150,0.2); }
+        .card { background: white; padding: 15px; border-radius: 20px; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(235,47,150,0.1); border: 1px solid var(--border-color); }
+        h2 { color: var(--pink-dark); text-align: center; font-size: 1.1rem; margin-top: 0; margin-bottom: 15px; }
+        .img-box { border: 2px dashed var(--pink-main); border-radius: 12px; padding: 10px; text-align: center; margin: 10px 0; background: #fff9fb; cursor: pointer; }
+        #previewImg { width: 100%; max-height: 120px; object-fit: contain; display: none; border-radius: 8px; }
+        input { width: 100%; padding: 12px; margin: 5px 0; border-radius: 10px; border: 1px solid var(--border-color); box-sizing: border-box; font-size: 15px; outline: none; }
+        .btn-add { width: 100%; padding: 15px; border: none; border-radius: 10px; background: var(--pink-main); color: white; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 5px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
+        th { background-color: #fff0f6; color: var(--pink-dark); padding: 12px 5px; font-size: 0.85rem; border: 1px solid var(--border-color); }
+        td { padding: 10px 5px; border: 1px solid var(--border-color); text-align: center; vertical-align: middle; font-size: 0.85rem; }
+        
+        .display-img { width: 75px; height: 75px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border-color); display: block; margin: 0 auto 5px; }
+        .buy-price-tag { display: inline-block; background: #f0f0f0; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; color: #666; margin-top: 3px; }
+        .qty-badge { color: var(--pink-dark); font-weight: bold; font-size: 1rem; }
+        .sell-input { width: 50px; padding: 8px; border-radius: 8px; border: 1px solid #ddd; text-align: center; font-weight: bold; }
+        .btn-sell { background: #3498db; color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 5px; }
+        .btn-del { background: #ff4d4f; color: white; border: none; padding: 8px; border-radius: 8px; cursor: pointer; }
+        
+        .log-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-bottom: 1px solid var(--border-color); }
+        .log-img { width: 50px; height: 50px; border-radius: 6px; object-fit: cover; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="greeting">😊 ဒီနေ့ဘာတွေပဲဖြစ်ဖြစ် အမြဲပြုံးထားနော် ဈေးရောင်းကောင်းပါစေ... 🌸</div>
+
+    <div class="card">
+        <h2>🌸 အထည်စာရင်းသွင်းရန်</h2>
+        <input type="text" id="itemName" placeholder="အကျီအမည် (ဥပမာ - အင်္ကျီတို M)">
+        <div class="img-box" onclick="document.getElementById('fileIn').click()">
+            < img id="previewImg">
+            <span id="uploadTxt">📸 Gallery မှ ပုံရွေးပါ</span>
+            <input type="file" id="fileIn" accept="image/*" style="display:none" onchange="processFile(event)">
+        </div>
+        <div style="display:flex; gap:5px;">
+            <input type="number" id="buyP" placeholder="ဝယ်ဈေး">
+            <input type="number" id="sellP" placeholder="ရောင်းဈေး">
+        </div>
+        <input type="number" id="qty" placeholder="အရေအတွက်">
+        <button class="btn-add" onclick="saveItem()">ပစ္စည်းထည့်မည် ✨</button>
+    </div>
+
+    <div class="card">
+        <h2>📦 လက်ကျန်စာရင်း (တူရင်အလိုအလျောက်ပေါင်းမည်)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40%;">ပုံ/အမည်</th>
+                    <th>ကျန်</th>
+                    <th style="width: 30%;">ရောင်းရန်</th>
+                    <th>ဖျက်</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2 style="color:#3498db">🕒 အရောင်းမှတ်တမ်း</h2>
+        <div id="salesLogs" style="border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden;"></div>
+    </div>
+</div>
+
+<script>
+    let base64Image = "";
+
+    function processFile(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const maxW = 400;
+                    const scale = maxW / img.width;
+                    canvas.width = maxW; canvas.height = img.height * scale;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    base64Image = canvas.toDataURL('image/jpeg', 0.8);
+                    document.getElementById('previewImg').src = base64Image;
+                    document.getElementById('previewImg').style.display = 'block';
+                    document.getElementById('uploadTxt').style.display = 'none';
+                }
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function saveItem() {
+        const name = document.getElementById('itemName').value.trim();
+        const buy = parseFloat(document.getElementById('buyP').value);
+        const sell = parseFloat(document.getElementById('sellP').value);
+        const qty = parseInt(document.getElementById('qty').value);
+        
+        if (!name || isNaN(buy) || isNaN(sell) || isNaN(qty)) return alert("အကုန်ဖြည့်ပါ");
+
+        let items = JSON.parse(localStorage.getItem('btq_final_pro')) || [];
+        
+        // Merge Logic - အမည် နှင့် ဈေးနှုန်းတူရင် ပေါင်းမယ်
+        const existingIndex = items.findIndex(item => 
+            item.name.toLowerCase() === name.toLowerCase() && 
+            item.buy === buy && 
+            item.sell === sell
+        );
+
+        if (existingIndex > -1) {
+            items[existingIndex].qty += qty;
+            if (base64Image) items[existingIndex].img = base64Image;
+        } else {
+            items.push({ id: Date.now(), name, img: base64Image, buy, sell, qty });
+        }
+
+        localStorage.setItem('btq_final_pro', JSON.stringify(items));
+        location.reload();
+    }
+
+    function sellItem(id) {
+        const num = parseInt(document.getElementById('sell-qty-' + id).value);
+        if (!num || num <= 0) return alert("အရေအတွက်ရိုက်ပါ");
+
+        let items = JSON.parse(localStorage
